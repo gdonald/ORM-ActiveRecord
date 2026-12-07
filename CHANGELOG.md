@@ -4,10 +4,15 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims
 to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.9.5] - 2026-12-07
 
 ### Added
 
+- `DISABLE_SQL_LOG` turns SQL logging off. Shells accept the underscore name,
+  so `DISABLE_SQL_LOG=1 behave` works in bash and zsh. `DISABLE-SQL-LOG` is
+  still read.
+- `Log.set-sql-log(Bool)`, `Log.configure(:sql-log)`, and a `sql-log` key in a
+  connection's `logging` config turn SQL logging on or off.
 - An association with no `class:` or `class-name:` finds its class from its
   name. `belongs-to` and `has-one` camel-case the name (`line-item` uses
   `LineItem`). `has-many` and `has-and-belongs-to-many` singularize it first
@@ -33,9 +38,15 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `db:schema:dump` writes a CHECK constraint that names one column back as a
   `check` option on that column. Adapters report these through
   `get-column-checks`.
+- `Notifications.instrument` publishes `<event>.start` with the payload
+  before the block runs, so a `sql.active_record.start` subscriber sees a
+  statement before it executes.
 
 ### Changed
 
+- SQL logging is off by default in the `test` environment and under a behave
+  worker (`BEHAVE_WORKER_COUNT` set), so SQL lines no longer reach behave's
+  `--parallel` event channel. `sql-log` turns it back on.
 - Table names come from the inflector. `Category` maps to `categories` instead
   of `categorys`, `Person` to `people` instead of `persons`, and `LeadStatus`
   to `lead_statuses` instead of `lead_statuss`. A model whose table uses the
@@ -83,39 +94,13 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - In the test environment, `has-secure-password` and `password-digest` default
   to one iteration. Other environments keep 100,000. An `:iterations` option
   overrides both.
+- Generated models, migrations, and validators start with the first `use`
+  statement instead of a blank line.
 
 ### Removed
 
 - `Model.belongs-to-names`. `Model.belongs-to-foreign-keys` maps each
   `belongs-to` name to its foreign key column.
-
-### Fixed
-
-- Inside `after-create`, `after-update`, and `after-save` callbacks,
-  `saved-change-to`, `is-saved-change-to`, `attribute-before-last-save`, and
-  `previous-changes` describe the save that ran the callback. They described
-  the save before it.
-- `DB.connection-names` lists only the keys of an environment whose value is an
-  object with an `adapter` key, plus `primary`. Other keys in the entry, such
-  as MVC::Keayl's `log-level` or a hash like `"mail": { "host": "localhost" }`,
-  no longer become connections, so `active-record db:migrate` no longer dies on
-  them.
-
-## [0.9.5] - 2026-10-30
-
-### Added
-
-- `DISABLE_SQL_LOG` turns SQL logging off. Shells accept the underscore name,
-  so `DISABLE_SQL_LOG=1 behave` works in bash and zsh. `DISABLE-SQL-LOG` is
-  still read.
-- `Log.set-sql-log(Bool)`, `Log.configure(:sql-log)`, and a `sql-log` key in a
-  connection's `logging` config turn SQL logging on or off.
-
-### Changed
-
-- SQL logging is off by default in the `test` environment and under a behave
-  worker (`BEHAVE_WORKER_COUNT` set), so SQL lines no longer reach behave's
-  `--parallel` event channel. `sql-log` turns it back on.
 
 ### Fixed
 
@@ -134,7 +119,6 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A new record starts a nullable column undefined instead of at `0` or `''`,
   so an `INSERT` leaves the column out and the row stores NULL. An optional
   foreign key with a `references` constraint no longer fails to insert as `0`.
-  A NOT NULL column with no default still starts at `0`, `''`, or `False`.
   Reading a nullable attribute before assigning it now returns an undefined
   value.
 - A new record starts a column with a literal database default at that
@@ -150,6 +134,15 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Reading an unset `*_id` attribute that has no `belongs-to` of that name
   returns the attribute instead of dying with `Unknown attribute or method`.
   An unset polymorphic `*_id` returns its stored value instead of `0`.
+- Inside `after-create`, `after-update`, and `after-save` callbacks,
+  `saved-change-to`, `is-saved-change-to`, `attribute-before-last-save`, and
+  `previous-changes` describe the save that ran the callback. They described
+  the save before it.
+- `DB.connection-names` lists only the keys of an environment whose value is an
+  object with an `adapter` key, plus `primary`. Other keys in the entry, such
+  as MVC::Keayl's `log-level` or a hash like `"mail": { "host": "localhost" }`,
+  no longer become connections, so `active-record db:migrate` no longer dies on
+  them.
 
 ## [0.9.4] - 2026-09-03
 
